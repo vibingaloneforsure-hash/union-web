@@ -1,0 +1,43 @@
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&family=Inter:wght@400;500;600&display=swap');
+
+/* Layout: sticky nav, full-width bands, 1100px inner; tokens taken from the uploaded Union pages */
+:root{--bg:#F7F8FC;--surface:#fff;--fg:#0D0F1A;--muted:#5f6675;--border:#E4E6EF;--accent:#4F46E5;--on:#fff;--lt:#EEF2FF;--coral:#F97316;--dark:#0D0F1A}
+@media(prefers-color-scheme:dark){:root{--bg:#0D0F1A;--surface:#161829;--fg:#EEF0F8;--muted:#A3A9BA;--border:#2A2E45;--accent:#8B85F7;--on:#0D0F1A;--lt:#222447;--dark:#08090F;color-scheme:dark}}
+
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--fg);font:15px/1.55 Inter,system-ui,sans-serif}
+h1,h2,h3,.logo{font-family:'Plus Jakarta Sans',system-ui,sans-serif;line-height:1.15;text-wrap:balance}
+h1{font-size:clamp(30px,5vw,54px);letter-spacing:-1px;font-weight:800}h2{font-size:24px}h3{font-size:17px}
+a{color:var(--accent)}
+.w{max-width:1100px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header{position:sticky;top:env(safe-area-inset-top,0px);background:var(--surface);border-bottom:1px solid var(--border);z-index:5}
+header .w{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;padding-block:10px}
+.logo{font-size:22px;font-weight:800;color:var(--accent);text-decoration:none}.logo b{color:var(--coral)}
+nav{display:flex;flex-wrap:wrap;gap:4px}
+nav a{padding:6px 10px;border-radius:8px;text-decoration:none;color:var(--muted);font-weight:600;font-size:13px}
+nav a.here{background:var(--lt);color:var(--accent)}
+.end{margin-left:auto;display:flex;gap:8px;align-items:center}
+.btn{display:inline-block;border:2px solid var(--accent);background:var(--accent);color:var(--on);border-radius:8px;padding:9px 18px;font:700 14px Inter,system-ui,sans-serif;cursor:pointer;text-decoration:none}
+.btn.o{background:transparent;color:var(--accent)}
+.hero{background:linear-gradient(170deg,var(--lt),var(--bg) 70%);text-align:center;padding-block:56px}
+.hero .w{display:flex;flex-direction:column;align-items:center;gap:18px}
+.hero h1 em{font-style:normal;color:var(--accent)}
+.pill{background:var(--surface);border:1px solid var(--border);border-radius:99px;padding:5px 14px;font-size:12px;font-weight:600;color:var(--muted)}
+main section.s{padding-block:40px}
+.stack{display:flex;flex-direction:column;gap:14px;align-items:stretch}
+.narrow{max-width:640px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));gap:16px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:8px;min-width:0;overflow-wrap:anywhere}
+.card.sp{border:2px solid var(--coral)}
+.tag{align-self:flex-start;background:var(--lt);color:var(--accent);border-radius:99px;padding:2px 10px;font-size:11px;font-weight:700}
+.muted{color:var(--muted);font-size:14px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+label{display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:13px}
+input,select,textarea{font:14px Inter,system-ui,sans-serif;padding:10px 12px;border:2px solid var(--border);border-radius:8px;background:var(--surface);color:var(--fg);max-width:100%}
+:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+.search{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;width:100%}.search input{flex:1;min-width:180px;max-width:360px}
+.price{font:800 34px 'Plus Jakarta Sans',system-ui,sans-serif}
+.note{background:var(--lt);border-radius:8px;padding:10px 14px;font-size:13px}
+footer{background:var(--dark);color:#c9ccda;margin-top:40px;padding-block:28px;font-size:13px}
+footer a{color:#fff;text-decoration:none}
+footer .w{display:flex;flex-direction:column;gap:12px}
