@@ -12,11 +12,17 @@ export default function GooglePlacesPanel({
   initialEmbedUrl = '',
   externalSearchUrl = 'https://www.google.com/maps',
 }) {
-  const [state, setState] = useState({ loading: Boolean(query || city), configured: false, places: [], error: null });
+  const [state, setState] = useState({
+    loading: Boolean(query || city),
+    configured: false,
+    source: null,
+    places: [],
+    error: null,
+  });
 
   useEffect(() => {
     if (!query && !city) {
-      setState({ loading: false, configured: false, places: [], error: null });
+      setState({ loading: false, configured: false, source: null, places: [], error: null });
       return;
     }
     let cancelled = false;
@@ -34,13 +40,14 @@ export default function GooglePlacesPanel({
         setState({
           loading: false,
           configured: Boolean(data.configured),
+          source: data.source || null,
           places: Array.isArray(data.places) ? data.places : [],
           error: data.error || null,
         });
       })
       .catch(() => {
         if (cancelled) return;
-        setState({ loading: false, configured: false, places: [], error: null });
+        setState({ loading: false, configured: false, source: null, places: [], error: null });
       });
 
     return () => {
@@ -48,10 +55,11 @@ export default function GooglePlacesPanel({
     };
   }, [query, city, lat, lng, sort]);
 
+  const isGeoapify = state.source === 'geoapify';
   const heading = query
-    ? `Google Maps directory for "${query}"${city ? ` in ${city}` : ''}`
+    ? `Nearby map directory for "${query}"${city ? ` in ${city}` : ''}`
     : city
-      ? `Google Maps directory in ${city}`
+      ? `Nearby map directory in ${city}`
       : 'Explore on Google Maps';
 
   return (
@@ -60,9 +68,11 @@ export default function GooglePlacesPanel({
         <div>
           <h3>{heading}</h3>
           <p className="muted">
-            {state.configured
+            {state.source === 'google'
               ? 'Live results from Google Maps, ranked by weighted rating and review count.'
-              : 'Interactive Google Maps view for shops and services matching your search.'}
+              : isGeoapify
+                ? 'Live nearby shops from OpenStreetMap (via Geoapify), plus Google Maps directions.'
+                : 'Interactive Google Maps view for shops and services matching your search.'}
           </p>
         </div>
         <a className="btn o" href={externalSearchUrl} target="_blank" rel="noopener noreferrer">
@@ -82,8 +92,14 @@ export default function GooglePlacesPanel({
         </div>
       )}
 
-      {state.loading && (query || city) && <p className="muted">Checking live Google Maps listings…</p>}
+      {state.loading && (query || city) && <p className="muted">Finding nearby shops on the map…</p>}
       {state.error && <p className="note">{state.error}</p>}
+
+      {state.configured && !state.loading && !state.error && state.places.length === 0 && (query || city) && (
+        <p className="card muted">
+          No extra map listings were found for this search yet. Try a broader city name or open full Google Maps above.
+        </p>
+      )}
 
       {state.configured && state.places.length > 0 && (
         <>
@@ -93,7 +109,10 @@ export default function GooglePlacesPanel({
               return (
                 <article key={p.id} className={'card' + (p.is_top_pick ? ' top-pick' : '')}>
                   <div className="badges">
-                    {p.is_top_pick && <span className="tag top">Top rated on Google Maps</span>}
+                    {p.is_top_pick && state.source === 'google' && (
+                      <span className="tag top">Top rated on Google Maps</span>
+                    )}
+                    {isGeoapify && <span className="tag soft">Map listing</span>}
                     {idx > 0 && p.review_count > 0 && <span className="tag soft">#{idx + 1}</span>}
                     {p.open_now === true && <span className="tag open">Open now</span>}
                     {p.open_now === false && <span className="tag soft">Closed</span>}
@@ -101,7 +120,11 @@ export default function GooglePlacesPanel({
                   </div>
                   <h3>{p.name}</h3>
                   <div className="muted">{p.category}</div>
-                  <Stars rating={p.rating_avg} count={p.review_count} compact />
+                  {state.source === 'google' ? (
+                    <Stars rating={p.rating_avg} count={p.review_count} compact />
+                  ) : (
+                    <span className="muted" style={{ fontSize: 14 }}>Ratings available on Union / Google Maps</span>
+                  )}
                   {p.address && <p className="card-addr muted">{p.address}</p>}
                   {p.phone && (
                     <p>
@@ -131,7 +154,21 @@ export default function GooglePlacesPanel({
             })}
           </div>
           <small className="muted">
-            Live ratings, review counts, and opening status are powered by Google Maps.
+            {isGeoapify ? (
+              <>
+                Location data ©{' '}
+                <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">
+                  OpenStreetMap
+                </a>{' '}
+                contributors · Powered by{' '}
+                <a href="https://www.geoapify.com/" target="_blank" rel="noopener noreferrer">
+                  Geoapify
+                </a>
+                .
+              </>
+            ) : (
+              'Live ratings, review counts, and opening status are powered by Google Maps.'
+            )}
           </small>
         </>
       )}

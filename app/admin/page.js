@@ -37,6 +37,15 @@ function Panel() {
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
 
+  // One-click Geoapify/OpenStreetMap importer state
+  const [impQ, setImpQ] = useState('Electrician');
+  const [impCity, setImpCity] = useState('');
+  const [impBusy, setImpBusy] = useState(false);
+  const [impMsg, setImpMsg] = useState('');
+  const [impResults, setImpResults] = useState([]);
+  const [impSource, setImpSource] = useState(null);
+  const [selected, setSelected] = useState({});
+
   const load = useCallback(() => {
     supabase.from('businesses').select('*').order('created_at', { ascending: false }).then(r => set(r.data || []));
     supabase.from('enquiries').select('*, businesses(name)').order('created_at', { ascending: false }).limit(50).then(r => setEnq(r.data || []));
@@ -73,10 +82,176 @@ function Panel() {
     setMsg(r.error ? 'Added, but not approved yet. Press Approve below.' : 'Business added. It is live now.');
   }
 
+  function isAlreadyListed(p) {
+    const normName = (p.name || '').trim().toLowerCase();
+    const normCity = (p.city || impCity || '').trim().toLowerCase();
+    return list.some(
+      b => (b.name || '').trim().toLowerCase() === normName && (b.city || '').trim().toLowerCase() === normCity
+    );
+  }
+
+  async function findToImport(e) {
+    e.preventDefault();
+    if (!impCity.trim()) return setImpMsg('Enter a city name first.');
+    setImpBusy(true);
+    setImpMsg('');
+    setImpResults([]);
+    setSelected({});
+    try {
+      const params = new URLSearchParams({ q: impQ.trim(), city: impCity.trim(), limit: '25' });
+      const res = await fetch('/api/places?' + params.toString());
+      const data = await res.json();
+      setImpSource(data.source || null);
+      if (!data.configured) {
+        setImpMsg('Add GEOAPIFY_API_KEY to your .env.local (and Vercel env vars), then restart the server.');
+      } else if (data.error) {
+        setImpMsg(data.error);
+      } else if (data.source === 'google') {
+        setImpMsg('Google Places is active. To bulk-import listings legally into Supabase, use GEOAPIFY_API_KEY (OpenStreetMap open data).');
+      } else {
+        const places = Array.isArray(data.places) ? data.places : [];
+        setImpResults(places);
+        const auto = {};
+        places.forEach(p => {
+          if (!isAlreadyListed(p)) auto[p.id] = true;
+        });
+        setSelected(auto);
+        setImpMsg(places.length ? `Found ${places.length} shops. Uncheck any you do not want, then click Import selected.` : 'No shops found for that search.');
+      }
+    } catch {
+      setImpMsg('Could not search right now. Please try again.');
+    }
+    setImpBusy(false);
+  }
+
+  async function importSelected() {
+    const chosen = impResults.filter(p => selected[p.id] && !isAlreadyListed(p));
+    if (!chosen.length) return setImpMsg('Select at least one new shop to import.');
+    setImpBusy(true);
+    setImpMsg('');
+    let ok = 0;
+    let failed = 0;
+
+    for (const p of chosen) {
+      const core = {
+        name: String(p.name || '').slice(0, 100),
+        category: CATS.includes(p.union_category) ? p.union_category : 'Shops',
+        phone: (p.phone || '0000000000').replace(/[^0-9 +]/g, '').slice(0, 15) || '0000000000',
+        address: String(p.address || impCity).slice(0, 300),
+        city: String(p.city || impCity).slice(0, 60),
+        about: `${p.service_tag || impQ} in ${p.city || impCity}. Location data from OpenStreetMap contributors.`,
+      };
+      const extended = {
+        ...core,
+        service_tag: String(p.service_tag || impQ).slice(0, 60),
+        google_maps_url: isSafeHttpUrl(p.google_maps_url) ? p.google_maps_url : null,
+        latitude: p.latitude ?? null,
+        longitude: p.longitude ?? null,
+      };
+
+      let res = await supabase.from('businesses').insert(extended).select('id').single();
+      if (res.error && isMissingColumnError(res.error)) {
+        res = await supabase.from('businesses').insert(core).select('id').single();
+      }
+      if (res.error) {
+        failed++;
+        continue;
+      }
+      await supabase.rpc('admin_set_status', { business: res.data.id, new_status: 'approved' });
+      ok++;
+    }
+
+    setImpBusy(false);
+    setSelected({});
+    load();
+    setImpMsg(`Imported ${ok} shop${ok === 1 ? '' : 's'} into Supabase${failed ? ` (${failed} failed)` : ''}. They are live now!`);
+  }
+
   return (
     <Page title="Admin panel" wide>
+      <section className="card stack">
+        <div>
+          <h3>Bulk import shops (OpenStreetMap / Geoapify)</h3>
+          <p className="muted">
+            Save real nearby shops directly into your Supabase directory in one click. Uses free OpenStreetMap data via Geoapify.
+          </p>
+        </div>
+        <form className="two-col" onSubmit={findToImport}>
+          <label>
+            Service / shop type
+            <input
+              list="imp-services"
+              value={impQ}
+              onChange={e => setImpQ(e.target.value)}
+              placeholder="e.g. Electrician, Electrical Shop, Plumber"
+              required
+            />
+            <datalist id="imp-services">
+              {SERVICES.map(s => <option key={s.slug} value={s.name} />)}
+            </datalist>
+          </label>
+          <label>
+            City
+            <input
+              value={impCity}
+              onChange={e => setImpCity(e.target.value)}
+              placeholder="e.g. Pune, Jaipur, Mumbai"
+              required
+            />
+          </label>
+          <div className="row" style={{ gridColumn: '1 / -1' }}>
+            <button className="btn" disabled={impBusy}>{impBusy ? 'Searching…' : 'Find shops'}</button>
+            {impResults.length > 0 && impSource === 'geoapify' && (
+              <button type="button" className="btn o" disabled={impBusy} onClick={importSelected}>
+                Import selected ({impResults.filter(p => selected[p.id] && !isAlreadyListed(p)).length})
+              </button>
+            )}
+          </div>
+        </form>
+        {impMsg && <p className="note" role="status">{impMsg}</p>}
+        {impResults.length > 0 && impSource === 'geoapify' && (
+          <div className="stack" style={{ gap: 8 }}>
+            {impResults.map(p => {
+              const dup = isAlreadyListed(p);
+              return (
+                <label
+                  key={p.id}
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'flex-start',
+                    gap: 10,
+                    padding: 10,
+                    border: '1px solid var(--line)',
+                    borderRadius: 10,
+                    fontWeight: 400,
+                    opacity: dup ? 0.6 : 1,
+                  }}
+                >
+                  <input
+                    type="checkbox"
+                    style={{ width: 'auto', marginTop: 4 }}
+                    disabled={dup}
+                    checked={!dup && Boolean(selected[p.id])}
+                    onChange={e => setSelected(prev => ({ ...prev, [p.id]: e.target.checked }))}
+                  />
+                  <span>
+                    <strong>{p.name}</strong> {dup && <span className="tag soft">Already added</span>}
+                    <br />
+                    <span className="muted" style={{ fontSize: 14 }}>
+                      {p.address}
+                      {p.phone ? ` · ${p.phone}` : ''}
+                    </span>
+                  </span>
+                </label>
+              );
+            })}
+            <small className="muted">Data © OpenStreetMap contributors · Powered by Geoapify.</small>
+          </div>
+        )}
+      </section>
+
       <form className="card" onSubmit={add}>
-        <h3>Add a business</h3>
+        <h3>Add a business manually</h3>
         <label>Name<input name="name" required minLength={2} maxLength={100} /></label>
         <label>Category<select name="category" required>{CATS.map(c => <option key={c}>{c}</option>)}</select></label>
         <label>
@@ -107,7 +282,7 @@ function Panel() {
 
       {msg && <p className="note" role="status">{msg}</p>}
 
-      <h3>All businesses</h3>
+      <h3>All businesses ({list.length})</h3>
       <div className="grid">
         {list.map(b => (
           <div key={b.id} className="card">

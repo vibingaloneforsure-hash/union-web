@@ -18,11 +18,14 @@ Copy `.env.example` to `.env.local` for local testing, and add the same variable
 | `NEXT_PUBLIC_SUPABASE_URL` | Yes | Your Supabase project URL |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Yes | Your Supabase publishable/anon key |
 | `NEXT_PUBLIC_SITE_URL` | Yes (prod) | Your live domain, e.g. `https://uniondirectory.in` (no trailing slash) |
-| `GOOGLE_MAPS_API_KEY` | Optional | Server-only Google Cloud key with **Places API (New)** enabled. Enables live Google Maps ratings, review counts, open status, phone numbers, and top-rated ranking alongside your Union shops. Leave blank to use the free Google Maps iframe embed. |
+| `GEOAPIFY_API_KEY` | Recommended | Free API key from [myprojects.geoapify.com](https://myprojects.geoapify.com/) (no credit card required). Enables live nearby shop cards (OpenStreetMap data) and the one-click bulk importer in `/admin`. |
+| `GOOGLE_MAPS_API_KEY` | Optional | Server-only Google Cloud key with **Places API (New)** enabled. Takes priority over Geoapify when set. Enables live Google Maps ratings, review counts, open status, and phone numbers. |
 | `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` | Optional | HTTP-referrer-restricted key with **Maps Embed API** enabled. Leave blank to use the free standard Google Maps iframe embed. |
 | `GOOGLE_SITE_VERIFICATION` | Optional | Meta verification token from Google Search Console. |
 
-> **Important (Google Maps Terms):** Do not copy/scrape Google reviews into your database. The built-in `/api/places` route fetches live data on demand with `cache: 'no-store'` and proper Google Maps attribution.
+> **Security:** Never push `.env.local` or paste API keys into GitHub or chat. Keep keys in `.env.local` on your computer and in **Vercel → Project Settings → Environment Variables** for the live site.
+>
+> **Google Maps Terms:** Do not copy/scrape Google reviews into your database. The built-in `/api/places` route fetches Google data live on demand (`cache: 'no-store'`). OpenStreetMap data from Geoapify *can* be saved to Supabase with `© OpenStreetMap contributors` attribution.
 
 ## 3. Add real businesses with specific service tags & maps
 In **Admin** (`/admin`) or **List your business** (`/list`), fill in:
