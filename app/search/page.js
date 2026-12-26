@@ -165,10 +165,23 @@ export default async function Search({ searchParams }) {
           </div>
         </div>
       ) : configured ? (
-        <p className="card">
-          No businesses listed on Union match this search yet. Explore the live Google Maps directory below, or{' '}
-          <Link href="/contact">add your shop</Link>.
-        </p>
+        <div className="card stack">
+  <h3>Not on Union yet</h3>
+  <p>
+    We have no Union listing for {q || cat || 'this search'}{city ? ` in ${city}` : ''} yet.
+    Many small shops are already on Google Maps, so check there first.
+  </p>
+  <div className="row">
+    <a className="btn" href={externalSearchUrl} target="_blank" rel="noopener noreferrer">
+      See on Google Maps
+    </a>
+    <a className="btn o" href="tel:7986743317">Call Union: 7986743317</a>
+    <a className="btn ghost" href="mailto:pranavverma.raj509@gmail.com">Email us</a>
+  </div>
+  <p className="muted">
+    Know a good shop for this? <Link href="/contact">Tell us and we will add it</Link>.
+  </p>
+</div>
       ) : null}
 
       <GooglePlacesPanel
