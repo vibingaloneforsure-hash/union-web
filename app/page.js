@@ -1,7 +1,9 @@
 import Link from 'next/link';
 import SearchForm from '../components/SearchForm';
 import Latest from '../components/Latest';
-import { CATS } from '../lib/supabase';
+import { CATS, SERVICES } from '../lib/supabase';
+
+export const dynamic = 'force-dynamic';
 
 const hindi = {
   'Food & Restaurants': 'खाना-पीना',
@@ -15,28 +17,58 @@ const hindi = {
 };
 
 export default function Home() {
-  return <>
-    <section className="hero"><div className="w">
-      <div className="hindi">नमस्ते</div>
-      <h1>Apna mohalla,<br />one search away</h1>
-      <p>Find shops and services near you. Search, call, or send an enquiry.</p>
-      <SearchForm />
-    </div></section>
+  const quickServices = SERVICES.slice(0, 8);
 
-    <section className="s"><div className="w stack">
-      <h2>What are you looking for?</h2>
-      <div className="boards">
-        {CATS.map((c, i) => <Link key={c} className={'board c' + (i % 6)} href={'/search?cat=' + encodeURIComponent(c)}>
-          <strong>{c}</strong><small>{hindi[c]}</small>
-        </Link>)}
-      </div>
-    </div></section>
+  return (
+    <>
+      <section className="hero">
+        <div className="w">
+          <div className="hindi">नमस्ते</div>
+          <h1>Apna mohalla,<br />one search away</h1>
+          <p>
+            Find top-rated electricians, electrical shops, plumbers, and local businesses near you — with reviews and Google Maps directions.
+          </p>
+          <SearchForm />
+          <div className="chips" aria-label="Popular searches">
+            {quickServices.map(s => (
+              <Link key={s.slug} className="chip" href={'/search?q=' + encodeURIComponent(s.name)}>
+                {s.name}
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
 
-    <Latest />
+      <section className="s">
+        <div className="w stack">
+          <div className="panel-head">
+            <h2>What are you looking for?</h2>
+            <Link className="btn o" href="/directory">Browse by city</Link>
+          </div>
+          <div className="boards">
+            {CATS.map((c, i) => (
+              <Link key={c} className={'board c' + (i % 6)} href={'/search?cat=' + encodeURIComponent(c)}>
+                <strong>{c}</strong>
+                <small>{hindi[c]}</small>
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
 
-    <section className="s"><div className="w"><div className="band">
-      <div><h2>Own a shop?</h2><p>Contact us and we will add your business for you.</p></div>
-      <Link className="btn" href="/contact">Contact us</Link>
-    </div></div></section>
-  </>;
+      <Latest />
+
+      <section className="s">
+        <div className="w">
+          <div className="band">
+            <div>
+              <h2>Own a shop?</h2>
+              <p>List your business with your Google Maps link and start collecting customer reviews.</p>
+            </div>
+            <Link className="btn" href="/contact">Contact us</Link>
+          </div>
+        </div>
+      </section>
+    </>
+  );
 }

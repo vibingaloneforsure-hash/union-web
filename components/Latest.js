@@ -1,18 +1,24 @@
-'use client';
-import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import BusinessCard from './BusinessCard';
-import { supabase } from '../lib/supabase';
+import { fetchApprovedBusinesses } from '../lib/directory';
 
-export default function Latest() {
-  const [list, set] = useState([]);
-  useEffect(() => {
-    supabase.from('businesses').select('id,name,category,city,paid').eq('status', 'approved')
-      .order('paid', { ascending: false }).order('created_at', { ascending: false }).limit(6)
-      .then(r => set(r.data || []));
-  }, []);
+export default async function Latest() {
+  const { data: list } = await fetchApprovedBusinesses({ sort: 'top', limit: 6 });
   if (!list.length) return null;
-  return <section className="s"><div className="w stack">
-    <h2>Shops on Union</h2>
-    <div className="grid">{list.map(b => <BusinessCard key={b.id} b={b} />)}</div>
-  </div></section>;
+
+  return (
+    <section className="s">
+      <div className="w stack">
+        <div className="panel-head">
+          <h2>Top-rated shops on Union</h2>
+          <Link className="btn o" href="/search?sort=top">See all shops</Link>
+        </div>
+        <div className="grid">
+          {list.map((b, i) => (
+            <BusinessCard key={b.id} b={b} rank={i + 1} />
+          ))}
+        </div>
+      </div>
+    </section>
+  );
 }

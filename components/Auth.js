@@ -31,6 +31,7 @@ export function Header() {
       <Link className="logo" href="/">Union<b>.</b></Link>
       <nav>
         <Link href="/search">Search</Link>
+        <Link href="/directory">Directory</Link>
         {user && <Link href="/account">My enquiries</Link>}
         {admin && <Link href="/admin">Admin</Link>}
         <Link href="/contact">Add your shop</Link>
